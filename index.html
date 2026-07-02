@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport-fit=cover : OBLIGATOIRE pour que env(safe-area-inset-*) fonctionne (encoches).
+       maximum-scale + user-scalable=no : suppriment le zoom parasite en WebView native. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#020617">
+  <title>NOC Console — Supervision réseau</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <!-- HEADER (Flexbox) : identité + indicateurs. Placé dans la Safe Area (voir CSS). -->
+  <header class="soc-header">
+    <div class="soc-brand">
+      <span class="soc-led soc-led--online" aria-hidden="true"></span>
+      <h1>NOC Console</h1>
+    </div>
+
+    <ul class="soc-kpis">
+      <li class="kpi">
+        <span class="kpi__value">1 284</span>
+        <span class="kpi__label">EPS · Événements / sec</span>
+      </li>
+      <li class="kpi">
+        <!-- Double codage : icône + texte + couleur (pas seulement la couleur) -->
+        <span class="kpi__value kpi__value--ok"><span aria-hidden="true">✓</span> En ligne</span>
+        <span class="kpi__label">Base SIEM</span>
+      </li>
+    </ul>
+  </header>
+
+  <!-- MAIN (CSS Grid) : filtres | événements -->
+  <main class="soc-main">
+
+    <!-- ASIDE : filtres (chrome d'interface => texte non sélectionnable) -->
+    <aside class="soc-filters card" aria-label="Filtres de recherche">
+      <h2 class="card__title">Filtres</h2>
+
+      <form class="filter-form" action="#" method="get">
+        <label for="ip-source">Adresse IP source</label>
+        <input type="text" id="ip-source" name="ip-source" placeholder="ex : 185.220.101.5">
+
+        <label for="severity">Niveau de criticité</label>
+        <select id="severity" name="severity">
+          <option value="all">— Tous les niveaux —</option>
+          <option value="critical">Critique</option>
+          <option value="warning">Warning</option>
+          <option value="info">Info</option>
+        </select>
+
+        <input type="submit" value="Appliquer les filtres">
+      </form>
+
+      <!-- Légende en DOUBLE CODAGE : icône (forme) + texte + couleur.
+           Un ingénieur daltonien distingue les statuts sans dépendre de la couleur. -->
+      <div class="legend" aria-label="Légende des niveaux de criticité">
+        <p class="legend__title">Légende</p>
+        <p class="legend__item"><span class="sev sev--critical"><span aria-hidden="true">■</span> Critique</span></p>
+        <p class="legend__item"><span class="sev sev--warning"><span aria-hidden="true">▲</span> Warning</span></p>
+        <p class="legend__item"><span class="sev sev--info"><span aria-hidden="true">●</span> Info</span></p>
+      </div>
+    </aside>
+
+    <!-- SECTION : événements -->
+    <section class="soc-events card" aria-label="Journal des événements réseau">
+      <h2 class="card__title">Journal des événements SIEM</h2>
+
+      <!-- BLOC D'ALERTE ACCESSIBLE : role="alert" + aria-live="assertive".
+           Le lecteur d'écran annonce automatiquement tout nouvel événement injecté. -->
+      <div class="live-alert" role="alert" aria-live="assertive" id="liveAlert">
+        <span class="live-alert__icon" aria-hidden="true">⚠</span>
+        <span class="live-alert__text">
+          <strong>CRITIQUE</strong> — Dernier événement : Brute Force SSH depuis 185.220.101.5 · Bloqué (06:12:04)
+        </span>
+      </div>
+
+      <!-- Contrôle de démonstration (bouton = texte non sélectionnable, touch-action) -->
+      <div class="events-controls">
+        <button type="button" class="btn-demo" id="injectBtn">
+          <span aria-hidden="true">＋</span> Injecter un événement (démo)
+        </button>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="events-table" id="eventsTable">
+          <caption class="sr-only">Tableau des événements de sécurité réseau détectés</caption>
+          <thead>
+            <tr>
+              <th scope="col">Horodatage</th>
+              <th scope="col">ID Événement</th>
+              <th scope="col">IP Source</th>
+              <th scope="col">Type d'Attaque</th>
+              <th scope="col">Criticité</th>
+              <th scope="col">Action Parefeu</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody">
+            <tr>
+              <td>06:12:04</td>
+              <td>EVT-942</td>
+              <td class="ip">185.220.101.5</td>
+              <td>Brute Force SSH</td>
+              <!-- Double codage : icône + texte + couleur -->
+              <td><span class="sev sev--critical"><span aria-hidden="true">■</span> Critique</span></td>
+              <td><span class="tag tag--blocked"><span aria-hidden="true">⛔</span> Bloqué</span></td>
+            </tr>
+            <tr>
+              <td>06:14:37</td>
+              <td>EVT-943</td>
+              <td class="ip">45.155.205.233</td>
+              <td>Scan de ports (Nmap SYN)</td>
+              <td><span class="sev sev--warning"><span aria-hidden="true">▲</span> Warning</span></td>
+              <td><span class="tag tag--blocked"><span aria-hidden="true">⛔</span> Bloqué</span></td>
+            </tr>
+            <tr>
+              <td>06:15:12</td>
+              <td>EVT-944</td>
+              <td class="ip">91.219.236.18</td>
+              <td>Injection SQL</td>
+              <td><span class="sev sev--critical"><span aria-hidden="true">■</span> Critique</span></td>
+              <td><span class="tag tag--blocked"><span aria-hidden="true">⛔</span> Bloqué</span></td>
+            </tr>
+            <tr>
+              <td>06:16:58</td>
+              <td>EVT-945</td>
+              <td class="ip">203.0.113.42</td>
+              <td>Tentative XSS</td>
+              <td><span class="sev sev--info"><span aria-hidden="true">●</span> Info</span></td>
+              <td><span class="tag tag--watched"><span aria-hidden="true">👁</span> Surveillé</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER : statut de conformité SecOps (dans la Safe Area basse) -->
+  <footer class="soc-footer">
+    <span class="soc-led soc-led--online" aria-hidden="true"></span>
+    <p>
+      Statut de conformité <strong>SecOps</strong> :
+      <span class="footer-ok"><span aria-hidden="true">✓</span> CONFORME</span>
+      — WCAG AA · WebView native · Audit performance validé
+    </p>
+  </footer>
+
+  <!-- ================================================================
+       Démo d'accessibilité : à l'injection d'un événement, on met à jour
+       la région role="alert" pour que les lecteurs d'écran l'annoncent.
+       (Facultatif, illustre la spécification n°2 du TP.)
+       ================================================================ -->
+  <script>
+    (function () {
+      var pool = [
+        { type: "Force brute RDP",       sev: "critical", ip: "141.98.11.9",   action: "blocked" },
+        { type: "Exfiltration DNS",      sev: "critical", ip: "172.16.0.55",   action: "blocked" },
+        { type: "Scan de vulnérabilités",sev: "warning",  ip: "89.248.165.42", action: "watched" },
+        { type: "Requête suspecte",      sev: "info",     ip: "203.0.113.90",  action: "watched" }
+      ];
+      var labels = {
+        critical: { icon: "■", txt: "Critique" },
+        warning:  { icon: "▲", txt: "Warning" },
+        info:     { icon: "●", txt: "Info" }
+      };
+      var actions = {
+        blocked: { icon: "⛔", txt: "Bloqué",   cls: "tag--blocked" },
+        watched: { icon: "👁", txt: "Surveillé", cls: "tag--watched" }
+      };
+      var counter = 946;
+
+      function now() {
+        var d = new Date();
+        function p(n){ return String(n).padStart(2, "0"); }
+        return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+      }
+
+      document.getElementById("injectBtn").addEventListener("click", function () {
+        var e = pool[Math.floor(Math.random() * pool.length)];
+        counter += 1;
+        var id = "EVT-" + counter;
+        var t = now();
+        var L = labels[e.sev], A = actions[e.action];
+
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + t + "</td>" +
+          "<td>" + id + "</td>" +
+          "<td class='ip'>" + e.ip + "</td>" +
+          "<td>" + e.type + "</td>" +
+          "<td><span class='sev sev--" + e.sev + "'><span aria-hidden='true'>" + L.icon + "</span> " + L.txt + "</span></td>" +
+          "<td><span class='tag " + A.cls + "'><span aria-hidden='true'>" + A.icon + "</span> " + A.txt + "</span></td>";
+        var body = document.getElementById("eventsBody");
+        body.insertBefore(tr, body.firstChild);
+
+        // Mise à jour de la région accessible -> annonce automatique par le lecteur d'écran
+        var alertBox = document.getElementById("liveAlert");
+        alertBox.querySelector(".live-alert__text").innerHTML =
+          "<strong>" + L.txt.toUpperCase() + "</strong> — Nouvel événement : " +
+          e.type + " depuis " + e.ip + " · " + A.txt + " (" + t + ")";
+      });
+    })();
+  </script>
+
+</body>
+</html>
